@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fellowship Tracker V1</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg: #EDF1EE;
+  --paper: #FFFFFF;
+  --ink: #16231F;
+  --muted: #5B6B63;
+  --line: #D7DED8;
+  --teal: #2F6E62;
+  --teal-dim: #E4EDEB;
+  --amber: #C97A2B;
+  --amber-dim: #F6E9DA;
+  --err: #A8412F;
+}
+
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;}
+#app{max-width:920px;margin:0 auto;padding:48px 24px 80px;}
+
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--teal);text-transform:uppercase;margin-bottom:10px;}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:44px;line-height:1.05;margin:0 0 12px;}
+.sub{color:var(--muted);font-size:15px;max-width:560px;line-height:1.5;margin-bottom:36px;}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px 22px 20px;margin-bottom:28px;}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.panel-title{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.link-btn{background:none;border:none;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--teal);cursor:pointer;text-decoration:underline;padding:0;}
+.link-btn:hover{color:var(--ink);}
+
+.co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 14px;}
+.co-item{display:flex;align-items:center;gap:9px;padding:6px 4px;border-radius:6px;cursor:pointer;user-select:none;}
+.co-item:hover{background:var(--teal-dim);}
+.co-item input{accent-color:var(--teal);width:15px;height:15px;cursor:pointer;}
+.co-item span{font-size:14px;}
+
+.run-row{display:flex;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap;}
+#runBtn{background:var(--teal);color:#fff;border:none;padding:13px 26px;border-radius:7px;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;}
+#runBtn:disabled{background:#9FB3AC;cursor:default;}
+#runBtn:hover:not(:disabled){background:#255A50;}
+.progress{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);}
+
+#results{display:flex;flex-direction:column;gap:14px;}
+.empty-state{border:1px dashed var(--line);border-radius:10px;padding:40px 24px;text-align:center;color:var(--muted);font-size:14px;}
+
+.co-block{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+.co-block-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);}
+.co-name{font-family:'Fraunces',serif;font-weight:600;font-size:19px;}
+.co-status{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+.co-status.searching{color:var(--amber);}
+.co-status.error{color:var(--err);}
+.co-status.done{color:var(--teal);}
+
+.label{display:flex;border-top:1px solid var(--line);}
+.label:first-child{border-top:none;}
+.label-bar{width:6px;background:var(--teal);flex-shrink:0;}
+.label-body{padding:14px 18px;flex:1;}
+.label-title{font-family:'Fraunces',serif;font-size:16px;font-weight:500;margin-bottom:8px;}
+.label-meta{display:flex;gap:18px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--muted);}
+.label-meta b{color:var(--ink);font-weight:600;}
+.label-meta a{color:var(--teal);text-decoration:none;border-bottom:1px solid var(--teal);}
+.label-meta a:hover{color:var(--ink);border-color:var(--ink);}
+
+.no-listing{padding:14px 18px;font-size:13.5px;color:var(--muted);font-style:italic;}
+.fallback-link{padding:10px 18px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+.fallback-link a{color:var(--teal);text-decoration:none;border-bottom:1px solid var(--teal);}
+
+footer{margin-top:40px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:18px;}
+
+@media(max-width:520px){h1{font-size:32px;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="eyebrow">Fellowship Tracker V1</div>
+  <h1>Fellowship Tracker V1</h1>
+  <div class="sub">Live-searches the web across major pharmaceutical companies each time you run it, looking for current PharmD post-graduate fellowship listings and application deadlines.</div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Companies to search</div>
+      <button class="link-btn" id="toggleAll">Select all</button>
+    </div>
+    <div class="co-grid" id="coGrid"></div>
+    <div class="run-row">
+      <button id="runBtn">Run search</button>
+      <span class="progress" id="progressText"></span>
+    </div>
+  </div>
+
+  <div id="results"><div class="empty-state">Select companies above and run a search to see current fellowship listings.</div></div>
+
+  <footer>
+    Results come from a live AI-assisted web search and may be incomplete or slightly out of date — always confirm details and deadlines directly on the linked page before applying. Re-run the search any time to check for updates.
+  </footer>
+</div>
+
+<script>
+const companies = [
+  {name:"Pfizer", careers:"https://www.pfizer.com/careers", def:true},
+  {name:"Merck", careers:"https://www.merck.com/careers/", def:true},
+  {name:"Novartis", careers:"https://www.novartis.com/careers", def:true},
+  {name:"Genentech", careers:"https://careers.gene.com/", def:true},
+  {name:"Amgen", careers:"https://careers.amgen.com/", def:true},
+  {name:"Bristol Myers Squibb", careers:"https://careers.bms.com/", def:true},
+  {name:"Eli Lilly", careers:"https://careers.lilly.com/", def:true},
+  {name:"AbbVie", careers:"https://careers.abbvie.com/", def:true},
+  {name:"Johnson & Johnson", careers:"https://jobs.jnj.com/", def:true},
+  {name:"Sanofi", careers:"https://www.sanofi.com/en/careers", def:true},
+  {name:"GSK", careers:"https://www.gsk.com/en-gb/careers/", def:false},
+  {name:"Takeda", careers:"https://www.takeda.com/careers/", def:false},
+  {name:"Regeneron", careers:"https://careers.regeneron.com/", def:false},
+  {name:"Gilead Sciences", careers:"https://www.gilead.com/careers", def:false},
+  {name:"Boehringer Ingelheim", careers:"https://www.boehringer-ingelheim.us/careers", def:false},
+  {name:"Novo Nordisk", careers:"https://www.novonordisk.com/careers.html", def:false},
+  {name:"Biogen", careers:"https://www.biogen.com/careers.html", def:false},
+  {name:"Astellas", careers:"https://www.us.astellas.com/careers", def:false},
+];
+
+const coGrid = document.getElementById('coGrid');
+const runBtn = document.getElementById('runBtn');
+const progressText = document.getElementById('progressText');
+const resultsEl = document.getElementById('results');
+const toggleAllBtn = document.getElementById('toggleAll');
+
+function renderCoGrid(){
+  coGrid.innerHTML = '';
+  companies.forEach((c, i)=>{
+    const label = document.createElement('label');
+    label.className = 'co-item';
+    label.innerHTML = `<input type="checkbox" data-i="${i}" ${c.selected ? 'checked' : ''}><span>${c.name}</span>`;
+    coGrid.appendChild(label);
+  });
+}
+companies.forEach(c => c.selected = c.def);
+renderCoGrid();
+
+coGrid.addEventListener('change', e=>{
+  const i = e.target.dataset.i;
+  if(i !== undefined) companies[+i].selected = e.target.checked;
+});
+
+toggleAllBtn.addEventListener('click', ()=>{
+  const allSelected = companies.every(c=>c.selected);
+  companies.forEach(c=>c.selected = !allSelected);
+  renderCoGrid();
+  toggleAllBtn.textContent = allSelected ? 'Select all' : 'Select none';
+});
+
+function escapeHtml(s){
+  return (s||'').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function searchCompany(company){
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: `You are a research assistant helping a PharmD student find fellowship openings. Search the web for CURRENT, ACTIVE PharmD (Doctor of Pharmacy) post-graduate industry fellowship programs at ${company.name} — check the company's own careers page, ASHP's fellowship directory, and university-partnered fellowship program pages that mention ${company.name}. Respond with ONLY valid JSON, no markdown fences, no commentary, in exactly this shape: {"programs":[{"name":string,"link":string,"deadline":string}]}. Include at most 3 real programs you actually found evidence for. If you find no current listing, return {"programs":[]}. Keep "name" under 12 words, "deadline" under 10 words (use "Not listed" if you couldn't find one, or describe the typical cycle e.g. "Applications open each Fall").`,
+        messages: [{role:"user", content:`Find current PharmD fellowship programs at ${company.name}.`}],
+        tools: [{type:"web_search_20250305", name:"web_search"}]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || [])
+      .filter(b => b.type === "text")
+      .map(b => b.text)
+      .join("\n");
+    const clean = text.replace(/```json|```/g, "").trim();
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : clean);
+    return {status: "done", programs: (parsed.programs || []).slice(0,3)};
+  }catch(err){
+    return {status: "error", programs: []};
+  }
+}
+
+function renderCoBlock(company){
+  const block = document.createElement('div');
+  block.className = 'co-block';
+  block.id = 'block-' + company.name.replace(/[^a-z0-9]/gi,'');
+  block.innerHTML = `
+    <div class="co-block-head">
+      <div class="co-name">${escapeHtml(company.name)}</div>
+      <div class="co-status searching">Searching…</div>
+    </div>
+  `;
+  return block;
+}
+
+function updateCoBlock(company, result, timestamp){
+  const block = document.getElementById('block-' + company.name.replace(/[^a-z0-9]/gi,''));
+  const statusEl = block.querySelector('.co-status');
+  if(result.status === 'error'){
+    statusEl.textContent = 'Search failed';
+    statusEl.className = 'co-status error';
+    const fb = document.createElement('div');
+    fb.className = 'fallback-link';
+    fb.innerHTML = `Couldn't complete the search — check directly: <a href="${company.careers}" target="_blank" rel="noopener">${company.careers}</a>`;
+    block.appendChild(fb);
+    return;
+  }
+  statusEl.textContent = 'Updated ' + timestamp;
+  statusEl.className = 'co-status done';
+  if(result.programs.length === 0){
+    const none = document.createElement('div');
+    none.className = 'no-listing';
+    none.innerHTML = `No current fellowship listing found. Check the <a href="${company.careers}" target="_blank" rel="noopener" style="color:var(--teal)">careers page</a> directly.`;
+    block.appendChild(none);
+    return;
+  }
+  result.programs.forEach(p=>{
+    const row = document.createElement('div');
+    row.className = 'label';
+    const safeLink = (p.link && /^https?:\/\//.test(p.link)) ? p.link : company.careers;
+    row.innerHTML = `
+      <div class="label-bar"></div>
+      <div class="label-body">
+        <div class="label-title">${escapeHtml(p.name || 'Fellowship program')}</div>
+        <div class="label-meta">
+          <span><b>Deadline:</b> ${escapeHtml(p.deadline || 'Not listed')}</span>
+          <span><a href="${safeLink}" target="_blank" rel="noopener">View listing →</a></span>
+        </div>
+      </div>
+    `;
+    block.appendChild(row);
+  });
+}
+
+async function runSearch(){
+  const selected = companies.filter(c=>c.selected);
+  if(selected.length === 0) return;
+
+  runBtn.disabled = true;
+  runBtn.textContent = 'Searching…';
+  resultsEl.innerHTML = '';
+  let completed = 0;
+  progressText.textContent = `0 / ${selected.length} companies searched`;
+
+  selected.forEach(c => resultsEl.appendChild(renderCoBlock(c)));
+
+  const concurrency = 3;
+  let idx = 0;
+  async function worker(){
+    while(idx < selected.length){
+      const company = selected[idx++];
+      const result = await searchCompany(company);
+      const ts = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      updateCoBlock(company, result, ts);
+      completed++;
+      progressText.textContent = `${completed} / ${selected.length} companies searched`;
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(concurrency, selected.length)}, worker));
+
+  runBtn.disabled = false;
+  runBtn.textContent = 'Run search';
+  progressText.textContent = `Done — ${selected.length} companies searched at ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+}
+
+runBtn.addEventListener('click', runSearch);
+</script>
+</body>
+</html>
